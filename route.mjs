@@ -99,14 +99,15 @@ export function createRouteEvidence(solved, onSolved) {
     feedback.textContent = '';
   }
 
-  function select(cell) {
+  function select(cell, adjacentOnly = false) {
     const room = Number(cell.dataset.room);
     const previous = path.at(-1);
-    if (room === previous) return;
+    const adjacent = areNeighbors(previous, room);
+    if (room === previous || (adjacentOnly && !adjacent)) return;
     const position = path.indexOf(room);
     if (position >= 0) {
       path.length = position + 1;
-    } else if (areNeighbors(previous, room)) {
+    } else if (adjacent) {
       path.push(room);
     } else {
       return;
@@ -129,34 +130,52 @@ export function createRouteEvidence(solved, onSolved) {
     gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, first: cell, last: cell, dragging: false };
   });
 
-  function draw(event) {
-    if (!gesture || gesture.id !== event.pointerId) return;
+  function draw(point, ending = false) {
+    const dx = point.clientX - gesture.x;
+    const dy = point.clientY - gesture.y;
+    const distance = Math.hypot(dx, dy);
     if (!gesture.dragging) {
-      if (event.pointerType === 'mouse' && event.buttons === 0) {
-        gesture = null;
-        return;
-      }
-      if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 7) return;
+      if (distance < 7) return;
+      if (!ending) board.setPointerCapture(gesture.id);
       gesture.dragging = true;
       suppressClick = true;
-      board.setPointerCapture(event.pointerId);
       select(gesture.first);
     }
-    const cell = roomAt(document.elementFromPoint(event.clientX, event.clientY));
-    if (cell && cell !== gesture.last) {
-      gesture.last = cell;
-      select(cell);
+
+    // A fast swipe can cross a whole room between pointer events.
+    const samples = Math.ceil(distance / 12);
+    for (let i = 1; i <= samples; i++) {
+      const x = gesture.x + dx * i / samples;
+      const y = gesture.y + dy * i / samples;
+      const cell = roomAt(document.elementFromPoint(x, y));
+      if (cell && cell !== gesture.last) {
+        gesture.last = cell;
+        select(cell, true);
+      }
     }
+    gesture.x = point.clientX;
+    gesture.y = point.clientY;
   }
 
-  board.addEventListener('pointermove', draw);
+  board.addEventListener('pointermove', event => {
+    if (gesture?.id !== event.pointerId) return;
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      gesture = null;
+      return;
+    }
+    for (const sample of event.getCoalescedEvents?.() ?? []) draw(sample);
+    draw(event);
+  });
   board.addEventListener('pointerup', event => {
     if (gesture?.id !== event.pointerId) return;
-    if (gesture.dragging) draw(event);
+    draw(event, true);
     gesture = null;
   });
   board.addEventListener('pointercancel', event => {
     if (gesture?.id === event.pointerId) gesture = null;
+  });
+  board.addEventListener('lostpointercapture', event => {
+    if (event.target === board && gesture?.id === event.pointerId) gesture = null;
   });
   board.addEventListener('click', event => {
     if (suppressClick && event.detail > 0) {

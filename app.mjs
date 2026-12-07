@@ -4,7 +4,7 @@ import {
 } from './quest.mjs?v=5';
 import { giftLocation } from './gift.mjs';
 import { contacts } from './contacts.mjs';
-import { createRouteEvidence } from './route.mjs?v=8';
+import { createRouteEvidence } from './route.mjs?v=9';
 
 const storageKey = 'case-31-progress';
 const cluesKey = 'case-31-restored-evidence';
@@ -119,7 +119,7 @@ function revealTicket() {
   return section;
 }
 
-function cameraScene(mirrored = false) {
+function cameraScene(mirrored, onUnavailable) {
   const scene = node('span', 'camera-scene');
   scene.classList.toggle('camera-scene--mirrored', mirrored);
   scene.setAttribute('role', 'img');
@@ -145,6 +145,11 @@ function cameraScene(mirrored = false) {
   grinch.loading = 'lazy';
   doorway.append(grinch);
 
+  function showFallback() {
+    if (scene.isConnected) onUnavailable(scene);
+  }
+  room.addEventListener('error', showFallback);
+  grinch.addEventListener('error', showFallback);
   scene.append(room, doorway);
   return scene;
 }
@@ -157,7 +162,11 @@ function cameraComparison() {
 
   for (const [label, mirrored] of [['Кадр А', false], ['Кадр Б', true]]) {
     const choice = button('', 'camera-choice');
-    const scene = cameraScene(mirrored);
+    const scene = cameraScene(mirrored, failed => {
+      const description = node('span', 'camera-choice-label', failed.getAttribute('aria-label'));
+      description.setAttribute('aria-hidden', 'true');
+      failed.replaceWith(description);
+    });
     choice.setAttribute('aria-label', label + '. ' + scene.getAttribute('aria-label'));
     choice.append(node('span', 'camera-choice-label', label), scene);
     choice.addEventListener('click', () => {
@@ -183,12 +192,19 @@ function cameraEvidence() {
   const time = node('time', '', '06:12:09');
   time.dateTime = time.textContent;
   header.append(node('span', '', 'Камера у ёлки'), time);
-  frame.append(cameraScene());
   const zoom = button('Увеличить кадр', 'primary camera-zoom');
   zoom.setAttribute('aria-controls', frame.id);
   zoom.setAttribute('aria-expanded', 'false');
   const marker = button('', 'camera-marker');
   marker.setAttribute('aria-label', 'Осмотреть бирку на коробке');
+  const caption = node('figcaption', '', 'Реконструкция по фото квартиры');
+  frame.append(cameraScene(false, () => {
+    marker.className = 'primary camera-zoom';
+    marker.textContent = 'Осмотреть бирку';
+    zoom.replaceWith(marker);
+    caption.remove();
+    frame.replaceWith(node('p', 'camera-feedback', 'Кадр не загрузился. Бирку можно осмотреть отдельно.'));
+  }));
 
   zoom.addEventListener('click', () => {
     const closeup = frame.classList.toggle('camera-closeup');
@@ -205,7 +221,7 @@ function cameraEvidence() {
     rememberEvidence('tag');
     render(true);
   });
-  figure.append(header, frame, node('figcaption', '', 'Реконструкция по фото квартиры'), zoom);
+  figure.append(header, frame, caption, zoom);
   return figure;
 }
 
@@ -222,6 +238,9 @@ function cameraAudio() {
     node('summary', '', 'Расшифровка записи'),
     node('p', '', 'Металлический звон. Сухой щелчок защёлки. Несколько шагов, затихающих вдали.'),
   );
+  recording.addEventListener('error', () => {
+    transcript.open = true;
+  });
 
   const board = node('div', 'sound-order');
   const reset = button('Сбросить порядок', 'strip-reset');
@@ -294,6 +313,13 @@ function flashlightEvidence() {
   const note = button('Журнал у папы', 'flashlight-note');
   note.hidden = true;
   frame.append(image, shade, note);
+  image.addEventListener('error', () => {
+    const fallback = evidence();
+    note.hidden = false;
+    note.className = 'primary';
+    fallback.append(node('p', 'role-action', 'Снимок не загрузился. Записка хранится отдельно.'), note);
+    frame.replaceWith(fallback);
+  });
 
   // Match the beam origin and paper note coordinates in styles.css.
   const position = { x: 24, y: 28 };
@@ -325,10 +351,33 @@ function flashlightEvidence() {
     const [x, y] = offsets[event.key];
     moveBeam(position.x + x, position.y + y);
   });
-  note.addEventListener('click', () => {
+  function openJournal() {
+    if (restored.has(lightClue)) return;
     rememberEvidence(lightClue);
     render(true);
+  }
+
+  let noteTouch = null;
+  note.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch' && event.isPrimary) {
+      noteTouch = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    }
   });
+  note.addEventListener('pointercancel', event => {
+    if (noteTouch?.id === event.pointerId) noteTouch = null;
+  });
+  note.addEventListener('pointerup', event => {
+    if (!noteTouch || noteTouch.id !== event.pointerId) return;
+    const distance = Math.hypot(event.clientX - noteTouch.x, event.clientY - noteTouch.y);
+    noteTouch = null;
+    if (distance <= 10) {
+      // Let the native click run first. Some touch sequences omit it after a drag.
+      window.setTimeout(() => {
+        if (note.isConnected) openJournal();
+      }, 80);
+    }
+  });
+  note.addEventListener('click', openJournal);
   return frame;
 }
 
