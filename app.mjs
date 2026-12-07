@@ -11,6 +11,8 @@ const locks = {
   witnesses: { label: 'Какой пароль сказал папа?', answer: 'АРХИВ', action: 'Открыть журнал' },
   tanya: { label: 'Какая буква в середине последнего обрывка?', answer: 'Г', action: 'Восстановить' },
 };
+const cameraClue = 'tag-camera';
+const evidenceIds = new Set([...Object.keys(locks), cameraClue, 'tag']);
 const framePositions = {
   coffee: '50% 34%',
   mom: '50% 46%',
@@ -35,10 +37,23 @@ function savedStep() {
 function savedEvidence() {
   try {
     const saved = JSON.parse(localStorage.getItem(cluesKey));
-    return new Set(Array.isArray(saved) ? saved.filter(id => Object.hasOwn(locks, id)) : []);
+    return new Set(Array.isArray(saved) ? saved.filter(id => evidenceIds.has(id)) : []);
   } catch {
     return new Set();
   }
+}
+
+function rememberEvidence(id) {
+  restored = new Set([...savedEvidence(), ...restored, id]);
+  try {
+    localStorage.setItem(cluesKey, JSON.stringify([...restored]));
+  } catch {
+    canSave = false;
+  }
+}
+
+function canAnswer(id) {
+  return !(id === 'tag' || Object.hasOwn(locks, id)) || restored.has(id);
 }
 
 function node(tag, className = '', text = '') {
@@ -92,18 +107,13 @@ function revealTicket() {
   return section;
 }
 
-function cameraEvidence() {
-  const details = node('details', 'photo-file');
-  const figure = node('figure', 'camera-evidence');
-  const frame = node('div', 'camera-frame');
-  const header = node('div', 'camera-header');
-  const time = node('time', '', '06:12:09');
-  time.dateTime = time.textContent;
-  header.append(node('span', '', 'Камера у ёлки'), time);
-
-  const scene = node('div', 'camera-scene');
+function cameraScene(mirrored = false) {
+  const scene = node('span', 'camera-scene');
+  scene.classList.toggle('camera-scene--mirrored', mirrored);
   scene.setAttribute('role', 'img');
-  scene.setAttribute('aria-label', 'Гринч уходит в прихожую с коробкой с красным бантом. Справа от двери стоит ёлка.');
+  scene.setAttribute('aria-label', mirrored
+    ? 'Гринч несёт коробку. Ручка двери видна справа в кадре.'
+    : 'Гринч несёт коробку. Ручка двери видна слева в кадре.');
 
   const room = node('img', 'camera-room');
   room.src = './art/evidence/room-camera.jpg';
@@ -113,7 +123,7 @@ function cameraEvidence() {
   room.decoding = 'async';
   room.loading = 'lazy';
 
-  const doorway = node('div', 'camera-doorway');
+  const doorway = node('span', 'camera-doorway');
   const grinch = node('img', 'camera-grinch');
   grinch.src = './art/evidence/grinch-walking.png';
   grinch.alt = '';
@@ -124,8 +134,73 @@ function cameraEvidence() {
   doorway.append(grinch);
 
   scene.append(room, doorway);
-  frame.append(scene);
+  return scene;
+}
+
+function cameraComparison() {
+  const section = node('section');
+  const grid = node('div', 'camera-comparison');
+  const feedback = node('p', 'camera-feedback');
+  feedback.setAttribute('role', 'status');
+
+  for (const [label, mirrored] of [['Кадр А', false], ['Кадр Б', true]]) {
+    const choice = button('', 'camera-choice');
+    const side = mirrored ? 'справа' : 'слева';
+    choice.setAttribute('aria-label', label + '. Ручка двери ' + side + ' в кадре.');
+    choice.append(node('span', 'camera-choice-label', label), cameraScene(mirrored));
+    choice.addEventListener('click', () => {
+      if (!mirrored) {
+        feedback.textContent = 'Сверь, с какой стороны проёма ручка у вашей двери.';
+        return;
+      }
+      rememberEvidence(cameraClue);
+      render(true);
+    });
+    grid.append(choice);
+  }
+
+  section.append(grid, feedback);
+  return section;
+}
+
+function cameraEvidence(findingTag = false) {
+  const figure = node('figure', 'camera-evidence');
+  const frame = node('div', 'camera-frame');
+  const header = node('div', 'camera-header');
+  const time = node('time', '', '06:12:09');
+  time.dateTime = time.textContent;
+  header.append(node('span', '', 'Камера у ёлки'), time);
+  frame.append(cameraScene());
   figure.append(header, frame, node('figcaption', '', 'Реконструкция по фото квартиры'));
+
+  if (findingTag) {
+    frame.id = 'camera-recording';
+    const zoom = button('Приблизить коробку', 'primary camera-zoom');
+    zoom.setAttribute('aria-controls', frame.id);
+    zoom.setAttribute('aria-expanded', 'false');
+    const marker = button('', 'camera-marker');
+    marker.setAttribute('aria-label', 'Осмотреть бирку на коробке');
+
+    zoom.addEventListener('click', () => {
+      const closeup = frame.classList.toggle('camera-closeup');
+      zoom.setAttribute('aria-expanded', String(closeup));
+      zoom.textContent = closeup ? 'Вернуться к целому кадру' : 'Приблизить коробку';
+      if (closeup) {
+        frame.append(marker);
+        marker.focus();
+      } else {
+        marker.remove();
+      }
+    });
+    marker.addEventListener('click', () => {
+      rememberEvidence('tag');
+      render(true);
+    });
+    figure.append(zoom);
+    return figure;
+  }
+
+  const details = node('details', 'photo-file');
   details.append(node('summary', '', 'Кадр с камеры'), figure);
   return details;
 }
@@ -208,12 +283,7 @@ function unlockForm(id) {
       input.focus({ preventScroll: true });
       return;
     }
-    restored = new Set([...savedEvidence(), ...restored, id]);
-    try {
-      localStorage.setItem(cluesKey, JSON.stringify([...restored]));
-    } catch {
-      canSave = false;
-    }
+    rememberEvidence(id);
     render();
     const clue = document.querySelector('.new-evidence');
     if (clue) {
@@ -297,7 +367,11 @@ function paperStrips() {
 function renderEvidence(id, container) {
   switch (id) {
     case 'tag':
-      container.append(cameraEvidence(), treeEvidence(), boxEvidence(), revealTicket());
+      if (restored.has('tag')) {
+        container.append(revealTicket(), cameraEvidence(), treeEvidence(), boxEvidence());
+      } else {
+        container.append(restored.has(cameraClue) ? cameraEvidence(true) : cameraComparison());
+      }
       break;
     case 'masha': {
       const panel = evidence('Квитанция');
@@ -493,10 +567,21 @@ function render(focusHeading = false) {
   masthead.append(art);
 
   const content = node('div', 'case-content');
-  const title = node('h1', 'stage-heading', stage.title);
+  let titleText = stage.title;
+  let description = stage.description;
+  if (stage.id === 'tag' && !restored.has('tag')) {
+    if (restored.has(cameraClue)) {
+      titleText = 'Кадр с камеры';
+      description = 'Подделка найдена. Приблизь коробку на настоящем кадре и осмотри ленту.';
+    } else {
+      titleText = 'Кадры с камеры';
+      description = 'Гринч подменил один снимок. Посмотри, с какой стороны ручка у вашей двери, и нажми на поддельный кадр.';
+    }
+  }
+  const title = node('h1', 'stage-heading', titleText);
   title.id = 'stage-title';
   title.tabIndex = -1;
-  content.append(title, node('p', 'stage-description', stage.description));
+  content.append(title, node('p', 'stage-description', description));
 
   if (complete) {
     renderGift(content);
@@ -504,7 +589,7 @@ function render(focusHeading = false) {
     const evidenceArea = node('div', 'stage-evidence');
     renderEvidence(stage.id, evidenceArea);
     content.append(evidenceArea);
-    if (!Object.hasOwn(locks, stage.id) || restored.has(stage.id)) {
+    if (canAnswer(stage.id)) {
       content.append(answerForm(stage));
     }
   }
@@ -524,9 +609,11 @@ function render(focusHeading = false) {
 
 window.addEventListener('storage', event => {
   if (event.key === cluesKey) {
-    restored = new Set([...restored, ...savedEvidence()]);
     const current = stages[step].id;
-    if (Object.hasOwn(locks, current) && restored.has(current) && document.querySelector('#unlock-answer')) {
+    const awaitingAnswer = !canAnswer(current);
+    const comparing = current === 'tag' && !restored.has(cameraClue);
+    restored = new Set([...restored, ...savedEvidence()]);
+    if (awaitingAnswer && (canAnswer(current) || (comparing && restored.has(cameraClue)))) {
       render();
     }
     return;
