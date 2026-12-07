@@ -881,7 +881,7 @@ function render(focusHeading = false) {
   const hasProgress = step > 0 || restored.has('coffee');
   saveState.textContent = canSave
     ? (hasProgress ? 'Прогресс сохранён' : '')
-    : 'Сохраняется до закрытия вкладки';
+    : 'Несохранённый прогресс сбросится при обновлении страницы.';
   if (focusHeading) {
     window.scrollTo(0, 0);
     title.focus({ preventScroll: true });
