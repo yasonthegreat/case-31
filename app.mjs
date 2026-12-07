@@ -5,6 +5,7 @@ import {
 import { giftLocation } from './gift.mjs';
 import { contacts } from './contacts.mjs';
 import { createRouteEvidence } from './route.mjs?v=9';
+import { createCertificateEvidence, hasCertificateAccess } from './certificate.mjs?v=1';
 
 const storageKey = 'case-31-progress';
 const cluesKey = 'case-31-restored-evidence';
@@ -17,7 +18,12 @@ const cameraClue = 'tag-camera';
 const audioClue = 'tag-audio';
 const lightClue = 'journal-light';
 const routeClue = 'sister-route';
-const sceneClues = { tag: [cameraClue, audioClue], witnesses: [lightClue, routeClue] };
+const certificateClue = 'certificate-opened';
+const revealClue = 'certificate-revealed';
+const sceneClues = {
+  tag: [cameraClue, audioClue],
+  witnesses: [lightClue, routeClue, certificateClue, revealClue],
+};
 const lockedAnswers = new Set([...Object.keys(locks), 'tag', 'artem', 'gift']);
 const evidenceIds = new Set([...lockedAnswers, ...Object.values(sceneClues).flat()]);
 const framePositions = {
@@ -60,7 +66,9 @@ function rememberEvidence(id) {
 }
 
 function canAnswer(id) {
-  if (id === 'witnesses' && !restored.has(routeClue)) return false;
+  if (id === 'witnesses' && (!restored.has(routeClue) || (hasCertificateAccess && !restored.has(revealClue)))) {
+    return false;
+  }
   return !lockedAnswers.has(id) || restored.has(id);
 }
 
@@ -643,6 +651,26 @@ function renderEvidence(id, container) {
       route.classList.add('sister-route-evidence');
       route.tabIndex = -1;
       container.append(route);
+      if (routeFound && hasCertificateAccess) {
+        container.append(createCertificateEvidence({
+          opened: restored.has(certificateClue),
+          revealed: restored.has(revealClue),
+          onOpen() {
+            rememberEvidence(certificateClue);
+            render();
+            document.querySelector('.certificate-heading')?.focus();
+          },
+          onReveal() {
+            rememberEvidence(revealClue);
+            render();
+            const form = document.querySelector('#answer')?.form;
+            if (form) {
+              form.tabIndex = -1;
+              form.focus();
+            }
+          },
+        }));
+      }
       break;
     }
     case 'trail':
