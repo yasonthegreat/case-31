@@ -935,7 +935,7 @@ h1, h2, p { margin: 0; }
 .certificate-steps li + li { margin-top: 0.41rem; }
 .certificate-steps li::marker { color: var(--red-hover); font-weight: 700; }
 .certificate-actions { display: flex; flex-wrap: wrap; gap: 0.48rem; margin-top: 0.85rem; }
-.certificate-receipt .certificate-actions { margin-top: 1rem; }
+.certificate-receipt .certificate-actions { margin: 0.85rem 0 1rem; }
 .certificate-receipt .primary { background: var(--red-hover); }
 .certificate-receipt .primary:hover { background: #6f211a; }
 .certificate-actions .primary, .gift-reveal .primary {

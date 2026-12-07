@@ -34,7 +34,7 @@ function bytesFromBase64(text) {
 async function fetchCertificate() {
   const keyBytes = bytesFromBase64(accessKey.replaceAll('-', '+').replaceAll('_', '/') + '=');
   const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
-  const response = await fetch(new URL('./certificate.enc?v=2', import.meta.url));
+  const response = await fetch(new URL('./certificate.enc?v=3', import.meta.url));
   if (!response.ok) throw new Error('Certificate download failed');
   const encrypted = new Uint8Array(await response.arrayBuffer());
   const decrypted = await crypto.subtle.decrypt(
@@ -95,8 +95,8 @@ function certificateCard(certificate, heading, actions) {
   const receipt = element('div', 'certificate-receipt');
   receipt.append(
     element('p', 'certificate-amount', certificate.amount),
-    details,
     actions,
+    details,
     steps,
   );
   card.append(hero, receipt);
@@ -167,7 +167,7 @@ export function createCertificateEvidence({ opened, revealed, onOpen, onReveal }
       const certificate = await loadCertificate();
       if (!panel.isConnected) return;
       const actions = element('div', 'certificate-actions');
-      const download = element('a', 'primary', 'Скачать сертификат (PDF)');
+      const download = element('a', 'primary', 'Скачать оригинал (PDF)');
       download.href = certificate.pdfUrl;
       download.download = 'Подарочный сертификат.pdf';
       actions.append(download);
