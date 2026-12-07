@@ -34,7 +34,6 @@
   --leaf: #d5dd9d;
   --paper: #fbf2dc;
   --light-paper: #fff9eb;
-  --tape: #e9e9ba;
   --faded: #535944;
   --line: #cfc6aa;
   --red: #a93127;
@@ -381,21 +380,6 @@ h1, h2, p { margin: 0; }
   background: #f2ebda;
 }
 .role-action { color: var(--faded); }
-.role-guide {
-  margin-top: 0.45rem;
-  border-top: 1px solid var(--line);
-}
-.role-guide summary {
-  min-height: 2.75rem;
-  padding-block: 0.6rem;
-  font-weight: 650;
-  cursor: pointer;
-}
-.role-guide ul {
-  margin: 0 0 0.3rem;
-  padding-inline-start: 1.2rem;
-}
-.role-guide li + li { margin-top: 0.25rem; }
 .call-link {
   display: inline-flex;
   min-height: 2.75rem;
@@ -448,6 +432,7 @@ h1, h2, p { margin: 0; }
   min-height: 1.24rem;
   color: var(--faded);
 }
+.strip-output:empty { display: none; }
 .answer-form { margin-top: 1rem; }
 .answer-form label {
   display: block;
@@ -469,7 +454,6 @@ h1, h2, p { margin: 0; }
   font-variant-numeric: tabular-nums;
   caret-color: var(--red);
 }
-.answer-input::placeholder { color: #6f6c55; opacity: 1; }
 .answer-input[aria-invalid="true"] { border: 2px solid var(--red); }
 .primary {
   display: inline-flex;
@@ -490,7 +474,7 @@ h1, h2, p { margin: 0; }
 .unlock-form .primary { white-space: normal; line-height: 1.25; }
 .primary:hover { background: var(--red-hover); }
 .primary svg { flex-shrink: 0; width: 1rem; height: 1rem; }
-.hint-toggle {
+.strip-reset {
   min-height: 2.65rem;
   display: inline-flex;
   align-items: center;
@@ -502,14 +486,6 @@ h1, h2, p { margin: 0; }
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 0.19em;
-}
-.hint-text {
-  margin-top: 0.08rem;
-  padding: 0.58rem 0.68rem;
-  border-radius: 0.46rem;
-  background: var(--tape);
-  color: #373e2a;
-  font-size: 0.85rem;
 }
 .answer-feedback {
   margin: 0.42rem 0 0;

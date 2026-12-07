@@ -1,15 +1,15 @@
 import {
   assembledMessage, checkAnswer, journal, parseProgress, receipt,
   serializeProgress, stages, strips, tiles, wordRows,
-} from './quest.mjs';
+} from './quest.mjs?v=3';
 import { giftLocation } from './gift.mjs';
 import { contacts } from './contacts.mjs';
 
 const storageKey = 'case-31-progress';
 const cluesKey = 'case-31-restored-evidence';
 const locks = {
-  witnesses: { label: 'Какой пароль сказал папа?', answer: 'АРХИВ', action: 'Открыть журнал' },
-  tanya: { label: 'Какая буква в середине последнего обрывка?', answer: 'Г', action: 'Восстановить' },
+  witnesses: { label: 'Пароль журнала', answer: 'АРХИВ', action: 'Открыть журнал' },
+  tanya: { label: 'Метка обрывка', answer: 'Г', action: 'Восстановить' },
 };
 const cameraClue = 'tag-camera';
 const evidenceIds = new Set([...Object.keys(locks), cameraClue, 'tag']);
@@ -112,8 +112,8 @@ function cameraScene(mirrored = false) {
   scene.classList.toggle('camera-scene--mirrored', mirrored);
   scene.setAttribute('role', 'img');
   scene.setAttribute('aria-label', mirrored
-    ? 'Гринч несёт коробку. Ручка двери видна справа в кадре.'
-    : 'Гринч несёт коробку. Ручка двери видна слева в кадре.');
+    ? 'Слева ёлка, в центре Гринч с коробкой, справа белая дверь с чёрной ручкой.'
+    : 'Слева белая дверь с чёрной ручкой, в центре Гринч с коробкой, справа ёлка.');
 
   const room = node('img', 'camera-room');
   room.src = './art/evidence/room-camera.jpg';
@@ -145,12 +145,12 @@ function cameraComparison() {
 
   for (const [label, mirrored] of [['Кадр А', false], ['Кадр Б', true]]) {
     const choice = button('', 'camera-choice');
-    const side = mirrored ? 'справа' : 'слева';
-    choice.setAttribute('aria-label', label + '. Ручка двери ' + side + ' в кадре.');
-    choice.append(node('span', 'camera-choice-label', label), cameraScene(mirrored));
+    const scene = cameraScene(mirrored);
+    choice.setAttribute('aria-label', label + '. ' + scene.getAttribute('aria-label'));
+    choice.append(node('span', 'camera-choice-label', label), scene);
     choice.addEventListener('click', () => {
       if (!mirrored) {
-        feedback.textContent = 'Сверь, с какой стороны проёма ручка у вашей двери.';
+        feedback.textContent = 'Подделка пока не найдена.';
         return;
       }
       rememberEvidence(cameraClue);
@@ -175,7 +175,7 @@ function cameraEvidence(findingTag = false) {
 
   if (findingTag) {
     frame.id = 'camera-recording';
-    const zoom = button('Приблизить коробку', 'primary camera-zoom');
+    const zoom = button('Увеличить кадр', 'primary camera-zoom');
     zoom.setAttribute('aria-controls', frame.id);
     zoom.setAttribute('aria-expanded', 'false');
     const marker = button('', 'camera-marker');
@@ -184,7 +184,7 @@ function cameraEvidence(findingTag = false) {
     zoom.addEventListener('click', () => {
       const closeup = frame.classList.toggle('camera-closeup');
       zoom.setAttribute('aria-expanded', String(closeup));
-      zoom.textContent = closeup ? 'Вернуться к целому кадру' : 'Приблизить коробку';
+      zoom.textContent = closeup ? 'Вернуться к целому кадру' : 'Увеличить кадр';
       if (closeup) {
         frame.append(marker);
         marker.focus();
@@ -229,9 +229,8 @@ function boxEvidence() {
   return details;
 }
 
-function conversation(id, name, topics, instruction = 'Позвони или поговори при встрече. Расспроси своими словами.') {
+function conversation(id, name, instruction = 'Позвони или поговори при встрече.') {
   const panel = evidence(name);
-  panel.classList.add('role-card');
   panel.append(node('p', 'role-action', instruction));
   const phone = typeof contacts[id] === 'string' ? contacts[id].replace(/[\s()-]/g, '') : '';
   if (/^\+?\d{7,15}$/.test(phone)) {
@@ -239,11 +238,6 @@ function conversation(id, name, topics, instruction = 'Позвони или п�
     call.href = 'tel:' + phone;
     panel.append(call);
   }
-  const guide = node('details', 'role-guide');
-  const leads = node('ul');
-  for (const topic of topics) leads.append(node('li', '', topic));
-  guide.append(node('summary', '', 'О чём спросить'), leads);
-  panel.append(guide);
   return panel;
 }
 
@@ -255,7 +249,6 @@ function unlockForm(id) {
   const input = node('input', 'answer-input');
   input.id = 'unlock-answer';
   input.name = 'unlock-answer';
-  input.placeholder = id === 'tanya' ? 'Одна буква' : 'Пароль из разговора';
   input.maxLength = 24;
   input.autocomplete = 'off';
   input.spellcheck = false;
@@ -278,7 +271,7 @@ function unlockForm(id) {
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!checkAnswer({ answers: [lock.answer] }, input.value)) {
-      feedback.textContent = 'Проверь, что тебе сказали, и попробуй ещё раз.';
+      feedback.textContent = 'Ответ не принят.';
       input.setAttribute('aria-invalid', 'true');
       input.focus({ preventScroll: true });
       return;
@@ -312,9 +305,9 @@ function steppingStones() {
 function paperStrips() {
   const section = evidence();
   const board = node('div', 'strips');
-  const output = node('p', 'strip-output', 'Клади полоски в нужном порядке.');
+  const output = node('p', 'strip-output');
   output.setAttribute('role', 'status');
-  const reset = button('Начать сборку заново', 'hint-toggle');
+  const reset = button('Начать сборку заново', 'strip-reset');
   reset.hidden = true;
 
   const controls = new Map();
@@ -329,13 +322,11 @@ function paperStrips() {
     reset.hidden = selected.length === 0;
     const message = assembledMessage(selected);
     if (message) {
-      output.textContent = 'Цепочка собралась. Буквы идут так: ' + [...message].join(' · ');
+      output.textContent = 'Запись восстановлена.';
     } else if (selected.length === strips.length) {
-      output.textContent = 'Где-то стык потерялся. Сними последнюю полоску или начни заново.';
-    } else if (selected.length) {
-      output.textContent = selected.map(id => strips.find(strip => strip.id === id).middle).join(' · ');
+      output.textContent = 'Запись пока не сходится.';
     } else {
-      output.textContent = 'Клади полоски в нужном порядке.';
+      output.textContent = '';
     }
   }
 
@@ -375,26 +366,18 @@ function renderEvidence(id, container) {
       break;
     case 'masha': {
       const panel = evidence('Квитанция');
-      panel.append(table(['Время', 'Цифра'], receipt.map(entry => [entry.time, '—'])));
+      panel.append(table(['Время', 'Запись'], receipt.map(entry => [entry.time, '—'])));
       container.append(
-        conversation('masha', 'Бабушка Маша', [
-          'Как у неё оказалась квитанция.',
-          'Что было записано рядом со временем.',
-          'Какая цифра стоит возле каждой отметки в таблице.',
-        ]),
+        conversation('masha', 'Бабушка Маша'),
         panel,
       );
       break;
     }
     case 'mom': {
       const panel = evidence('Выписка');
-      panel.append(table(['Слово', 'Номер буквы'], wordRows.map(entry => [entry.word, '—'])));
+      panel.append(table(['Слово', 'Отметка'], wordRows.map(entry => [entry.word, '—'])));
       container.append(
-        conversation('mom', 'Мама', [
-          'Откуда взялась выписка.',
-          'Что означают пометки на полях.',
-          'Какой номер буквы отмечен для каждого слова.',
-        ]),
+        conversation('mom', 'Мама'),
         panel,
       );
       break;
@@ -402,11 +385,7 @@ function renderEvidence(id, container) {
     case 'witnesses': {
       if (!restored.has(id)) {
         container.append(
-          conversation('dad', 'Папа', [
-            'Зачем он вёл журнал коробок.',
-            'По каким приметам различать записи.',
-            'Как открыть журнал.',
-          ]),
+          conversation('dad', 'Папа'),
           unlockForm(id),
         );
         break;
@@ -416,16 +395,8 @@ function renderEvidence(id, container) {
       panel.append(table(['Код', 'Печать', 'Вырезы'], journal.map(entry => [entry.code, entry.seal, entry.notches])));
       container.append(
         panel,
-        conversation('friend', 'Друг', [
-          'Как он заметил коробку.',
-          'Какую часть коробки успел разглядеть.',
-          'Какой формы была печать.',
-        ], 'Позвони или напиши. Расспроси своими словами.'),
-        conversation('sister', 'Сестра', [
-          'Как ей удалось рассмотреть бирку.',
-          'Чем бирка отличалась от обычной.',
-          'Сколько вырезов было на краю.',
-        ], 'Позвони или напиши. Расспроси своими словами.'),
+        conversation('friend', 'Друг', 'Позвони или напиши.'),
+        conversation('sister', 'Сестра', 'Позвони или напиши.'),
       );
       break;
     }
@@ -435,11 +406,7 @@ function renderEvidence(id, container) {
     case 'tanya': {
       if (!restored.has(id)) {
         container.append(
-          conversation('tanya', 'Бабушка Таня', [
-            'Где она нашла обрывок.',
-            'Как она поняла, что он последний.',
-            'Какая буква стояла посередине.',
-          ]),
+          conversation('tanya', 'Бабушка Таня'),
           unlockForm(id),
         );
         break;
@@ -492,7 +459,6 @@ function answerForm(stage) {
   const input = node('input', 'answer-input');
   input.id = 'answer';
   input.name = 'answer';
-  input.placeholder = stage.placeholder;
   input.inputMode = stage.numeric ? 'numeric' : 'text';
   input.maxLength = 32;
   input.spellcheck = false;
@@ -510,17 +476,6 @@ function answerForm(stage) {
   feedback.id = 'feedback';
   feedback.setAttribute('role', 'status');
 
-  const hint = button('Подсказка', 'hint-toggle');
-  hint.setAttribute('aria-expanded', 'false');
-  hint.setAttribute('aria-controls', 'hint');
-  const hintText = node('p', 'hint-text', stage.hint);
-  hintText.id = 'hint';
-  hintText.hidden = true;
-  hint.addEventListener('click', () => {
-    hintText.hidden = !hintText.hidden;
-    hint.setAttribute('aria-expanded', String(!hintText.hidden));
-  });
-
   input.addEventListener('input', () => {
     if (!feedback.textContent) return;
     feedback.textContent = '';
@@ -531,7 +486,7 @@ function answerForm(stage) {
     event.preventDefault();
     if (!checkAnswer(stage, input.value)) {
       feedback.textContent = input.value.trim()
-        ? 'Ответ не совпал. Проверь улику или открой подсказку.'
+        ? 'Ответ не принят.'
         : 'Введи ответ, чтобы продолжить.';
       input.setAttribute('aria-invalid', 'true');
       input.focus({ preventScroll: true });
@@ -540,7 +495,7 @@ function answerForm(stage) {
     advance();
   });
 
-  form.append(label, controls, feedback, hint, hintText);
+  form.append(label, controls, feedback);
   return form;
 }
 
@@ -572,10 +527,10 @@ function render(focusHeading = false) {
   if (stage.id === 'tag' && !restored.has('tag')) {
     if (restored.has(cameraClue)) {
       titleText = 'Кадр с камеры';
-      description = 'Подделка найдена. Приблизь коробку на настоящем кадре и осмотри ленту.';
+      description = 'Подлинный кадр восстановлен.';
     } else {
       titleText = 'Кадры с камеры';
-      description = 'Гринч подменил один снимок. Посмотри, с какой стороны ручка у вашей двери, и нажми на поддельный кадр.';
+      description = 'Гринч подменил один снимок из архива. Отметь подделку.';
     }
   }
   const title = node('h1', 'stage-heading', titleText);
