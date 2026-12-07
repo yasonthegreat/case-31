@@ -16,7 +16,8 @@ const cameraClue = 'tag-camera';
 const audioClue = 'tag-audio';
 const lightClue = 'journal-light';
 const sceneClues = { tag: [cameraClue, audioClue], witnesses: [lightClue] };
-const evidenceIds = new Set([...Object.keys(locks), 'tag', ...Object.values(sceneClues).flat()]);
+const lockedAnswers = new Set([...Object.keys(locks), 'tag', 'artem']);
+const evidenceIds = new Set([...lockedAnswers, ...Object.values(sceneClues).flat()]);
 const framePositions = {
   coffee: '50% 34%',
   mom: '50% 46%',
@@ -57,7 +58,7 @@ function rememberEvidence(id) {
 }
 
 function canAnswer(id) {
-  return !(id === 'tag' || Object.hasOwn(locks, id)) || restored.has(id);
+  return !lockedAnswers.has(id) || restored.has(id);
 }
 
 function node(tag, className = '', text = '') {
@@ -454,6 +455,70 @@ function paperStrips() {
   return section;
 }
 
+function grinchInterrogation() {
+  const panel = evidence();
+  panel.classList.add('interrogation');
+  const questionText = 'Когда ты передал коробку?';
+  const ask = button(questionText, 'primary interrogation-ask');
+  const reply = node('blockquote', 'story-quote interrogation-reply', 'В 17:05. Даже запись в журнале есть. Не веришь — проверь.');
+  reply.hidden = true;
+  const present = button('Предъявить улики', 'primary interrogation-present');
+  present.hidden = true;
+
+  const proof = node('div', 'interrogation-proof');
+  proof.hidden = true;
+  const instruction = node('p', 'interrogation-prompt', 'Выбери две улики, которые опровергают эту версию.');
+  const board = node('div', 'interrogation-evidence');
+  const submit = button('Подтвердить', 'primary interrogation-submit');
+  submit.disabled = true;
+  const feedback = node('p', 'answer-feedback');
+  feedback.setAttribute('role', 'status');
+
+  const exhibits = [
+    ['camera', 'Кадр с камеры', '06:12. Гринч уходит с коробкой.'],
+    ['friend', 'Показания друга', 'Коробку передали после отметки с двойкой.'],
+    ['receipt', 'Квитанция Маши', receipt.map(({ time, digit }) => time + ' — ' + digit).join(', ')],
+  ];
+  const selected = new Set();
+  for (const [id, label, detail] of exhibits) {
+    const card = button('', 'interrogation-card');
+    card.setAttribute('aria-pressed', 'false');
+    card.append(node('span', 'interrogation-card-title', label), node('span', 'interrogation-card-detail', detail));
+    card.addEventListener('click', () => {
+      if (selected.has(id)) selected.delete(id);
+      else selected.add(id);
+      card.setAttribute('aria-pressed', String(selected.has(id)));
+      submit.disabled = selected.size !== 2;
+      feedback.textContent = '';
+    });
+    board.append(card);
+  }
+
+  ask.addEventListener('click', () => {
+    ask.replaceWith(node('p', 'interrogation-question', questionText));
+    reply.hidden = false;
+    present.hidden = false;
+    present.focus();
+  });
+  present.addEventListener('click', () => {
+    present.hidden = true;
+    proof.hidden = false;
+    board.firstElementChild.focus();
+  });
+  submit.addEventListener('click', () => {
+    if (selected.size !== 2 || !selected.has('friend') || !selected.has('receipt')) {
+      feedback.textContent = '«И что это доказывает?» — Гринч';
+      return;
+    }
+    rememberEvidence('artem');
+    render(true);
+  });
+
+  proof.append(instruction, board, submit, feedback);
+  panel.append(ask, reply, present, proof);
+  return panel;
+}
+
 function renderEvidence(id, container) {
   switch (id) {
     case 'coffee':
@@ -534,6 +599,9 @@ function renderEvidence(id, container) {
       container.append(note, paperStrips());
       break;
     }
+    case 'artem':
+      if (!restored.has(id)) container.append(grinchInterrogation());
+      break;
   }
 }
 
@@ -642,6 +710,7 @@ function render(focusHeading = false) {
   let titleText = stage.title;
   let description = stage.description;
   const awaitingRiddle = stage.id === 'coffee' && !restored.has('coffee');
+  const awaitingInterrogation = stage.id === 'artem' && !restored.has('artem');
   if (awaitingRiddle) {
     titleText = 'Записка под ёлкой';
     description = 'Гринч унёс подарок. На его месте остался ребус.';
@@ -659,6 +728,11 @@ function render(focusHeading = false) {
   } else if (stage.id === 'witnesses' && !restored.has(stage.id) && !restored.has(lightClue)) {
     titleText = 'Улика на просвет';
     description = 'На тёмном снимке из прихожей осталась пометка.';
+  } else if (awaitingInterrogation) {
+    titleText = 'Допрос Гринча';
+    description = 'Гринч согласился ответить на один вопрос.';
+  } else if (stage.id === 'artem') {
+    description = '«Ладно, в 17:05 передали другую коробку. У меня остался один вопрос к тебе». — Гринч';
   }
   const title = node('h1', 'stage-heading', titleText);
   title.id = 'stage-title';
@@ -679,7 +753,7 @@ function render(focusHeading = false) {
   main.replaceChildren(masthead, content);
   main.setAttribute('aria-busy', 'false');
   main.setAttribute('aria-labelledby', title.id);
-  document.title = (awaitingRiddle ? titleText : stage.label) + ' — Дело № 31';
+  document.title = (awaitingRiddle || awaitingInterrogation ? titleText : stage.label) + ' — Дело № 31';
   const hasProgress = step > 0 || restored.has('coffee');
   saveState.textContent = canSave
     ? (hasProgress ? 'Прогресс сохранён' : '')
