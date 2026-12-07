@@ -34,7 +34,7 @@ function bytesFromBase64(text) {
 async function fetchCertificate() {
   const keyBytes = bytesFromBase64(accessKey.replaceAll('-', '+').replaceAll('_', '/') + '=');
   const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
-  const response = await fetch(new URL('./certificate.enc', import.meta.url));
+  const response = await fetch(new URL('./certificate.enc?v=2', import.meta.url));
   if (!response.ok) throw new Error('Certificate download failed');
   const encrypted = new Uint8Array(await response.arrayBuffer());
   const decrypted = await crypto.subtle.decrypt(
@@ -69,7 +69,7 @@ function action(text, listener, className = 'primary') {
   return button;
 }
 
-function certificateCard(certificate) {
+function certificateCard(certificate, heading, actions) {
   const card = element('div', 'certificate-card');
   const details = element('dl', 'certificate-details');
   for (const [label, value] of [
@@ -83,13 +83,23 @@ function certificateCard(certificate) {
   }
   const steps = element('ol', 'certificate-steps');
   for (const step of certificate.steps) steps.append(element('li', '', step));
-  card.append(
+
+  const hero = element('div', 'certificate-hero');
+  const heroCopy = element('div', 'certificate-hero-copy');
+  heroCopy.append(
+    heading,
     element('p', 'certificate-greeting', certificate.greeting),
     element('p', 'certificate-name', certificate.title),
+  );
+  hero.append(heroCopy);
+  const receipt = element('div', 'certificate-receipt');
+  receipt.append(
     element('p', 'certificate-amount', certificate.amount),
     details,
+    actions,
     steps,
   );
+  card.append(hero, receipt);
   return card;
 }
 
@@ -161,8 +171,11 @@ export function createCertificateEvidence({ opened, revealed, onOpen, onReveal }
       download.href = certificate.pdfUrl;
       download.download = 'Подарочный сертификат.pdf';
       actions.append(download);
-      heading.textContent = revealed ? 'Подарочный сертификат' : 'Твой подарок!';
-      body.replaceChildren(certificateCard(certificate), actions);
+      heading.textContent = revealed ? 'Предподарок' : 'Твой подарок!';
+      const restoreHeadingFocus = document.activeElement === heading;
+      body.replaceChildren(certificateCard(certificate, heading, actions));
+      panel.classList.remove('evidence');
+      if (restoreHeadingFocus) heading.focus({ preventScroll: true });
       if (!revealed) scheduleReveal(panel, onReveal);
     } catch {
       if (!panel.isConnected) return;

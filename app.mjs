@@ -5,7 +5,7 @@ import {
 import { giftLocation } from './gift.mjs';
 import { contacts } from './contacts.mjs';
 import { createRouteEvidence } from './route.mjs?v=9';
-import { createCertificateEvidence, hasCertificateAccess } from './certificate.mjs?v=1';
+import { createCertificateEvidence, hasCertificateAccess } from './certificate.mjs?v=2';
 
 const storageKey = 'case-31-progress';
 const cluesKey = 'case-31-restored-evidence';

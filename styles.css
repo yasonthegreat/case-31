@@ -823,70 +823,121 @@ h1, h2, p { margin: 0; }
   text-wrap: balance;
 }
 .certificate-card {
+  --certificate-display: Georgia, "Times New Roman", serif;
+  --certificate-gutter: clamp(1.06rem, 5.3vw, 1.8rem);
   min-width: 0;
-  padding: clamp(0.95rem, 4.8vw, 1.5rem);
-  border: 1px solid #b4a17a;
-  border-radius: 0.68rem;
-  background: linear-gradient(152deg, #fff9e9, #f6e8c6);
-  box-shadow:
-    inset 0 0 0 0.27rem var(--paper),
-    inset 0 0 0 calc(0.27rem + 1px) #c5b58e,
-    0 0.3rem 0.8rem #483a261c;
+  overflow: hidden;
+  border-radius: 0.74rem;
+  background: #fff9eb;
+  box-shadow: 0 0.64rem 1.8rem #392b161a;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+.certificate-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background-color: #10231a;
+  background-image:
+    linear-gradient(90deg, #081810e8, #0c1c14a1 54%, #0d20183d 72%, #0d201800 100%),
+    url("./art/certificate-grinch.jpg");
+  background-position: center, right center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  color: #fff4d9;
+}
+.certificate-hero::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+}
+.certificate-hero-copy {
+  grid-area: 1 / 1;
+  align-self: center;
+  width: min(69%, 22rem);
+  padding: clamp(1rem, 5vw, 2rem) 0.45rem clamp(1rem, 5vw, 2rem) var(--certificate-gutter);
+}
+.certificate-hero .certificate-heading {
+  margin: 0 0 0.42rem;
+  color: #eed49c;
+  font: 650 clamp(0.76rem, 3vw, 0.94rem)/1.25 var(--sans);
+  letter-spacing: 0.025em;
+}
+.certificate-hero .certificate-heading::before {
+  content: "";
+  display: block;
+  width: 2.2rem;
+  height: 1px;
+  margin-bottom: 0.55rem;
+  background: linear-gradient(90deg, #a7854f, #f3dea7, #c4a46b);
+}
 .certificate-greeting {
-  color: var(--faded);
-  font-size: 0.85rem;
-  line-height: 1.4;
-  text-align: center;
+  max-width: 24ch;
+  color: #f4e9d0;
+  font-size: clamp(0.83rem, 3.7vw, 1rem);
+  line-height: 1.38;
 }
 .certificate-name {
-  margin: 0.26rem 0 0;
-  color: var(--fir);
-  font: 800 clamp(1.35rem, 6.6vw, 2rem)/1.1 var(--serif);
-  text-align: center;
-  text-wrap: balance;
+  margin: 0.37rem 0 0;
+  color: #fff6df;
+  font: 700 clamp(1.4rem, 6.3vw, 2.2rem)/1.08 var(--certificate-display);
+  letter-spacing: -0.035em;
+}
+.certificate-receipt {
+  position: relative;
+  padding: clamp(1.1rem, 5vw, 1.65rem) var(--certificate-gutter) var(--certificate-gutter);
+  background: linear-gradient(160deg, #fffdf5, #fbf0d6);
+}
+.certificate-receipt::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(100deg, #947043, #ecd49b 35%, #af8c55 67%, #e6cda0);
 }
 .certificate-amount {
-  margin: 0.55rem 0 0;
-  color: var(--red-hover);
-  font: 750 clamp(1.18rem, 5.4vw, 1.62rem)/1.15 var(--serif);
+  margin: 0 0 0.9rem;
+  color: #762d24;
+  font: 700 clamp(2.05rem, 9vw, 3.15rem)/1.05 var(--certificate-display);
   font-variant-numeric: tabular-nums;
-  text-align: center;
+  letter-spacing: -0.055em;
 }
 .certificate-details {
-  margin: 0.9rem 0 0;
-  border-block: 1px solid #c5b58e;
-  font-size: 0.83rem;
+  margin: 0;
+  border-block: 1px solid #d3c19b;
+  font-size: 0.86rem;
   line-height: 1.35;
 }
 .certificate-details > div {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   align-items: baseline;
-  gap: 0.38rem 0.6rem;
-  padding-block: 0.48rem;
+  gap: 0.4rem 0.75rem;
+  padding-block: 0.53rem;
 }
-.certificate-details > div + div { border-top: 1px solid #d8c9a5; }
-.certificate-details :is(dt, dd) { overflow-wrap: anywhere; }
-.certificate-details dt { color: var(--faded); }
+.certificate-details > div + div { border-top: 1px solid #e0d3b4; }
+.certificate-details dt { color: var(--faded); overflow-wrap: normal; }
 .certificate-details dd {
   min-width: 0;
   margin: 0;
   font-weight: 650;
   text-align: end;
-}
-.certificate-steps {
-  margin: 0.85rem 0 0;
-  padding-inline-start: 1.35rem;
-  font-size: 0.88rem;
-  line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.certificate-steps li + li { margin-top: 0.28rem; }
+.certificate-steps {
+  margin: 1.17rem 0 0;
+  padding: 0 0 0 1.22rem;
+  font-size: 0.89rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.certificate-steps li { padding-inline-start: 0.15rem; }
+.certificate-steps li + li { margin-top: 0.41rem; }
 .certificate-steps li::marker { color: var(--red-hover); font-weight: 700; }
 .certificate-actions { display: flex; flex-wrap: wrap; gap: 0.48rem; margin-top: 0.85rem; }
+.certificate-receipt .certificate-actions { margin-top: 1rem; }
+.certificate-receipt .primary { background: var(--red-hover); }
+.certificate-receipt .primary:hover { background: #6f211a; }
 .certificate-actions .primary, .gift-reveal .primary {
   width: 100%;
   min-width: 0;
