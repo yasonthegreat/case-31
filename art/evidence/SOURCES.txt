@@ -8,3 +8,7 @@ https://www.vg.no/annonsorinnhold/viaplay/desember-jul/
 tree-apartment.jpg — user-supplied photo 2 of the apartment tree, resized and saved without camera metadata.
 room-camera.jpg — user-supplied photo 1 of the apartment, used as the base of the doorway reconstruction.
 grinch-walking.png — ImageGen reconstruction of the costume and box from camera.png as a full-body character walking into the hall.
+
+camera-audio.wav — staged audio for the camera clue. Footsteps were synthesized for this project. Keys Jingle by Mildly Useless and Door opening sound by frema are used under CC0 1.0.
+https://mildlyuseless.com/res/foley-keys-jingle
+https://frema.itlibra.com/en/asset/se-door-open

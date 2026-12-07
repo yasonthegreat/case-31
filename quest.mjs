@@ -89,10 +89,10 @@ export const wordRows = [
 ];
 
 export const journal = [
-  { code: '1763', seal: 'Круглая', notches: 2 },
-  { code: '6327', seal: 'Треугольная', notches: 1 },
-  { code: '4268', seal: 'Круглая', notches: 1 },
-  { code: '8514', seal: 'Квадратная', notches: 0 },
+  { code: '1763', time: '17:05', seal: 'Круглая', notches: 1 },
+  { code: '6327', time: '18:40', seal: 'Треугольная', notches: 1 },
+  { code: '4268', time: '18:40', seal: 'Круглая', notches: 1 },
+  { code: '8514', time: '18:40', seal: 'Круглая', notches: 2 },
 ];
 
 export const tiles = ['С', 'К', 'Л', 'Л', 'Е', 'Ю', 'Д', 'Ч'];

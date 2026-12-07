@@ -1,7 +1,7 @@
 import {
   assembledMessage, checkAnswer, journal, parseProgress, receipt,
   serializeProgress, stages, strips, tiles, wordRows,
-} from './quest.mjs?v=4';
+} from './quest.mjs?v=5';
 import { giftLocation } from './gift.mjs';
 import { contacts } from './contacts.mjs';
 
@@ -13,7 +13,10 @@ const locks = {
   tanya: { label: 'Метка обрывка', answer: 'Г', action: 'Восстановить' },
 };
 const cameraClue = 'tag-camera';
-const evidenceIds = new Set([...Object.keys(locks), cameraClue, 'tag']);
+const audioClue = 'tag-audio';
+const lightClue = 'journal-light';
+const sceneClues = { tag: [cameraClue, audioClue], witnesses: [lightClue] };
+const evidenceIds = new Set([...Object.keys(locks), 'tag', ...Object.values(sceneClues).flat()]);
 const framePositions = {
   coffee: '50% 34%',
   mom: '50% 46%',
@@ -91,6 +94,10 @@ function table(headers, rows) {
     for (const value of values) row.insertCell().textContent = String(value);
   }
   return grid;
+}
+
+function receiptTable(complete = false) {
+  return table(['Время', 'Запись'], receipt.map(entry => [entry.time, complete ? entry.digit : '—']));
 }
 
 function revealTicket() {
@@ -204,6 +211,129 @@ function cameraEvidence(findingTag = false) {
   const details = node('details', 'photo-file');
   details.append(node('summary', '', 'Кадр с камеры'), figure);
   return details;
+}
+
+function cameraAudio() {
+  const panel = evidence();
+  panel.classList.add('audio-evidence');
+  const recording = node('audio', 'audio-player');
+  recording.controls = true;
+  recording.preload = 'none';
+  recording.src = './art/evidence/camera-audio.wav';
+  recording.setAttribute('aria-label', 'Звуковая запись с камеры');
+  const transcript = node('details', 'audio-transcript');
+  transcript.append(
+    node('summary', '', 'Расшифровка записи'),
+    node('p', '', 'Металлический звон. Сухой щелчок защёлки. Несколько шагов, затихающих вдали.'),
+  );
+
+  const board = node('div', 'sound-order');
+  const reset = button('Сбросить порядок', 'strip-reset');
+  const submit = button('Сверить запись', 'primary');
+  const actions = node('div', 'sound-actions');
+  actions.append(submit, reset);
+  const feedback = node('p', 'answer-feedback');
+  feedback.setAttribute('role', 'status');
+
+  const events = [['steps', 'Шаги'], ['latch', 'Щелчок ручки'], ['keys', 'Звон ключей']];
+  const order = [];
+  const controls = new Map();
+
+  function updateOrder() {
+    for (const [id, { choice, position }] of controls) {
+      const index = order.indexOf(id);
+      choice.setAttribute('aria-pressed', String(index >= 0));
+      position.textContent = index >= 0 ? String(index + 1) : '';
+    }
+    submit.disabled = order.length !== events.length;
+    reset.hidden = order.length === 0;
+    feedback.textContent = '';
+  }
+
+  for (const [id, label] of events) {
+    const choice = button('', 'sound-choice');
+    const position = node('span', 'sound-position');
+    choice.append(node('span', 'sound-choice-title', label), position);
+    controls.set(id, { choice, position });
+    choice.addEventListener('click', () => {
+      const index = order.indexOf(id);
+      if (index < 0) order.push(id);
+      else order.splice(index, 1);
+      updateOrder();
+    });
+    board.append(choice);
+  }
+
+  reset.addEventListener('click', () => {
+    order.length = 0;
+    updateOrder();
+    board.firstElementChild.focus();
+  });
+  submit.addEventListener('click', () => {
+    if (order.join(' ') !== 'keys latch steps') {
+      feedback.textContent = 'Последовательность не совпала.';
+      return;
+    }
+    rememberEvidence(audioClue);
+    render(true);
+  });
+  updateOrder();
+  panel.append(recording, transcript, board, actions, feedback);
+  return panel;
+}
+
+function flashlightEvidence() {
+  const frame = node('div', 'flashlight-frame');
+  frame.tabIndex = 0;
+  frame.setAttribute('role', 'group');
+  frame.setAttribute('aria-label', 'Снимок прихожей. Перемещай луч по кадру пальцем или клавишами со стрелками.');
+  const image = node('img', 'flashlight-image');
+  image.src = './art/evidence/room-camera.jpg';
+  image.alt = 'Прихожая рядом с ёлкой';
+  image.width = 1200;
+  image.height = 1600;
+  image.loading = 'lazy';
+  image.draggable = false;
+  const shade = node('div', 'flashlight-shade');
+  const note = button('Журнал у папы', 'flashlight-note');
+  note.hidden = true;
+  frame.append(image, shade, note);
+
+  // Match the beam origin and paper note coordinates in styles.css.
+  const position = { x: 24, y: 28 };
+  function moveBeam(x, y) {
+    position.x = Math.max(0, Math.min(100, x));
+    position.y = Math.max(0, Math.min(100, y));
+    frame.style.setProperty('--beam-x', position.x + '%');
+    frame.style.setProperty('--beam-y', position.y + '%');
+    if (Math.hypot(position.x - 72, position.y - 69) <= 13) note.hidden = false;
+  }
+
+  function pointBeam(event) {
+    const bounds = frame.getBoundingClientRect();
+    moveBeam((event.clientX - bounds.left) / bounds.width * 100, (event.clientY - bounds.top) / bounds.height * 100);
+  }
+
+  frame.addEventListener('pointerdown', event => {
+    if (event.target === note) return;
+    frame.setPointerCapture(event.pointerId);
+    pointBeam(event);
+  });
+  frame.addEventListener('pointermove', event => {
+    if (event.pointerType === 'mouse' || frame.hasPointerCapture(event.pointerId)) pointBeam(event);
+  });
+  const offsets = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
+  frame.addEventListener('keydown', event => {
+    if (event.target !== frame || !Object.hasOwn(offsets, event.key)) return;
+    event.preventDefault();
+    const [x, y] = offsets[event.key];
+    moveBeam(position.x + x, position.y + y);
+  });
+  note.addEventListener('click', () => {
+    rememberEvidence(lightClue);
+    render(true);
+  });
+  return frame;
 }
 
 function treeEvidence() {
@@ -364,13 +494,17 @@ function renderEvidence(id, container) {
     case 'tag':
       if (restored.has('tag')) {
         container.append(revealTicket(), cameraEvidence(), treeEvidence(), boxEvidence());
+      } else if (!restored.has(cameraClue)) {
+        container.append(cameraComparison());
+      } else if (!restored.has(audioClue)) {
+        container.append(cameraAudio());
       } else {
-        container.append(restored.has(cameraClue) ? cameraEvidence(true) : cameraComparison());
+        container.append(cameraEvidence(true));
       }
       break;
     case 'masha': {
       const panel = evidence('Квитанция');
-      panel.append(table(['Время', 'Запись'], receipt.map(entry => [entry.time, '—'])));
+      panel.append(receiptTable());
       container.append(
         conversation('masha', 'Бабушка Маша'),
         panel,
@@ -388,6 +522,10 @@ function renderEvidence(id, container) {
     }
     case 'witnesses': {
       if (!restored.has(id)) {
+        if (!restored.has(lightClue)) {
+          container.append(flashlightEvidence());
+          break;
+        }
         container.append(
           conversation('dad', 'Папа'),
           unlockForm(id),
@@ -396,9 +534,16 @@ function renderEvidence(id, container) {
       }
       const panel = evidence('Папин журнал');
       panel.classList.add('new-evidence');
-      panel.append(table(['Код', 'Печать', 'Вырезы'], journal.map(entry => [entry.code, entry.seal, entry.notches])));
+      const log = table(['Код', 'Время', 'Печать', 'Вырезы'], journal.map(entry => [
+        entry.code, entry.time, entry.seal, entry.notches,
+      ]));
+      log.classList.add('journal-table');
+      panel.append(log);
+      const receiptCopy = node('details', 'photo-file receipt-copy');
+      receiptCopy.append(node('summary', '', 'Квитанция Маши'), receiptTable(true));
       container.append(
         panel,
+        receiptCopy,
         conversation('friend', 'Друг', 'Позвони или напиши.'),
         conversation('sister', 'Сестра', 'Позвони или напиши.'),
       );
@@ -533,13 +678,19 @@ function render(focusHeading = false) {
     titleText = 'Записка под ёлкой';
     description = 'Гринч унёс подарок. На его месте остался ребус.';
   } else if (stage.id === 'tag' && !restored.has('tag')) {
-    if (restored.has(cameraClue)) {
-      titleText = 'Кадр с камеры';
-      description = 'Подлинный кадр восстановлен.';
-    } else {
+    if (!restored.has(cameraClue)) {
       titleText = 'Кадры с камеры';
       description = 'Гринч подменил один снимок из архива. Отметь подделку.';
+    } else if (!restored.has(audioClue)) {
+      titleText = 'Звуковая запись';
+      description = 'Камера сохранила дорожку. Восстанови порядок звуков.';
+    } else {
+      titleText = 'Последний кадр';
+      description = 'Камера сохранила этот снимок в конце записи.';
     }
+  } else if (stage.id === 'witnesses' && !restored.has(stage.id) && !restored.has(lightClue)) {
+    titleText = 'Улика на просвет';
+    description = 'На тёмном снимке из прихожей осталась пометка.';
   }
   const title = node('h1', 'stage-heading', titleText);
   title.id = 'stage-title';
@@ -575,9 +726,10 @@ window.addEventListener('storage', event => {
   if (event.key === cluesKey) {
     const current = stages[step].id;
     const awaitingAnswer = !canAnswer(current);
-    const comparing = current === 'tag' && !restored.has(cameraClue);
+    const previous = restored;
     restored = new Set([...restored, ...savedEvidence()]);
-    if (awaitingAnswer && (canAnswer(current) || (comparing && restored.has(cameraClue)))) {
+    const relevant = [current, ...(sceneClues[current] ?? [])];
+    if (awaitingAnswer && relevant.some(id => !previous.has(id) && restored.has(id))) {
       render();
     }
     return;
