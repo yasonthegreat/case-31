@@ -665,6 +665,156 @@ h1, h2, p { margin: 0; }
   color: var(--faded);
   cursor: default;
 }
+.route-map {
+  --route-gap: 0.55rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--route-gap);
+  margin-top: 0.65rem;
+  padding: 0.48rem;
+  border: 1px solid #b6b28d;
+  border-radius: 0.55rem;
+  background-color: #ede9cc;
+  touch-action: none;
+  background-image:
+    linear-gradient(90deg, #918c5a2a 1px, transparent 1px),
+    linear-gradient(#918c5a2a 1px, transparent 1px);
+  background-size: 0.75rem 0.75rem;
+}
+.route-node {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.1rem;
+  min-width: 0;
+  min-height: max(44px, 3.2rem);
+  padding: 0.32rem 0.15rem;
+  border: 1px solid #969273;
+  border-radius: 0.26rem;
+  background: var(--light-paper);
+  color: var(--ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.route-name { font: 650 clamp(0.75rem, 3.2vw, 0.89rem)/1.2 var(--sans); }
+.route-endpoint { color: var(--faded); font-size: 0.66rem; line-height: 1.1; }
+.route-node[data-endpoint] { border-style: dashed; }
+.route-node[aria-pressed="true"] {
+  border-color: #65724c;
+  background: #e3e6b2;
+  box-shadow: inset 0 0 0 1px #65724c;
+}
+.route-node[data-next]::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  border-radius: 1rem;
+  background: #53663d;
+  pointer-events: none;
+}
+.route-node:is([data-next="left"], [data-next="right"])::after {
+  top: calc(50% - 0.09rem);
+  width: calc(var(--route-gap) + 4px);
+  height: 0.18rem;
+}
+.route-node[data-next="left"]::after { right: calc(100% - 1px); }
+.route-node[data-next="right"]::after { left: calc(100% - 1px); }
+.route-node:is([data-next="up"], [data-next="down"])::after {
+  left: calc(50% - 0.09rem);
+  width: 0.18rem;
+  height: calc(var(--route-gap) + 4px);
+}
+.route-node[data-next="up"]::after { bottom: calc(100% - 1px); }
+.route-node[data-next="down"]::after { top: calc(100% - 1px); }
+.route-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  margin-top: 0.62rem;
+}
+.route-actions .primary { max-width: 100%; white-space: normal; }
+.route-actions .strip-reset { min-height: max(44px, 2.75rem); }
+.route-actions .strip-reset:disabled { color: var(--faded); cursor: default; }
+.sealed-envelope { margin-top: 0.9rem; }
+.envelope-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 26rem);
+  min-height: clamp(7rem, 36vw, 9rem);
+  margin-inline: auto;
+  overflow: hidden;
+  padding: 0.8rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  touch-action: pan-y;
+  user-select: none;
+}
+.envelope-paper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid #b39e70;
+  border-radius: inherit;
+  background: #e6d6ae;
+  pointer-events: none;
+}
+.envelope-paper::before, .envelope-paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.envelope-paper::before {
+  background: linear-gradient(#fbefce, #e3cfa1);
+  clip-path: polygon(0 0, 100% 0, 50% 76%);
+}
+.envelope-paper::after {
+  background: linear-gradient(#f3e4bd, #eee0b7);
+  clip-path: polygon(0 100%, 50% 43%, 100% 100%);
+}
+.envelope-seal-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: min(100%, 13rem);
+  min-height: max(44px, 2.75rem);
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--red-hover);
+  border-radius: 0.32rem;
+  background: var(--red);
+  box-shadow: 0 0.14rem 0.3rem #44331c60;
+  color: var(--light-paper);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  transform: translateX(calc(var(--tear, 0) * 65%)) rotate(calc(var(--tear, 0) * -4deg));
+  pointer-events: none;
+}
+.envelope-seal-strip::before {
+  content: "";
+  position: absolute;
+  inset: 0.18rem 0.22rem;
+  border-block: 1px dashed #fff9eb83;
+}
+.envelope-seal-strip::after {
+  content: "";
+  flex: 0 0 0.45rem;
+  height: 0.45rem;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+:is(.sealed-envelope, .envelope-seal).is-opening .envelope-seal-strip {
+  animation: tear-envelope-seal 230ms ease-out both;
+}
+@keyframes tear-envelope-seal {
+  to { opacity: 0; transform: translateX(105%) rotate(-8deg); }
+}
 .final-evidence { margin-top: 1rem; }
 .final-evidence p + p { margin-top: 0.55rem; }
 .coordinates {

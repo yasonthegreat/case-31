@@ -4,6 +4,7 @@ import {
 } from './quest.mjs?v=5';
 import { giftLocation } from './gift.mjs';
 import { contacts } from './contacts.mjs';
+import { createRouteEvidence } from './route.mjs?v=8';
 
 const storageKey = 'case-31-progress';
 const cluesKey = 'case-31-restored-evidence';
@@ -15,8 +16,9 @@ const locks = {
 const cameraClue = 'tag-camera';
 const audioClue = 'tag-audio';
 const lightClue = 'journal-light';
-const sceneClues = { tag: [cameraClue, audioClue], witnesses: [lightClue] };
-const lockedAnswers = new Set([...Object.keys(locks), 'tag', 'artem']);
+const routeClue = 'sister-route';
+const sceneClues = { tag: [cameraClue, audioClue], witnesses: [lightClue, routeClue] };
+const lockedAnswers = new Set([...Object.keys(locks), 'tag', 'artem', 'gift']);
 const evidenceIds = new Set([...lockedAnswers, ...Object.values(sceneClues).flat()]);
 const framePositions = {
   coffee: '50% 34%',
@@ -58,6 +60,7 @@ function rememberEvidence(id) {
 }
 
 function canAnswer(id) {
+  if (id === 'witnesses' && !restored.has(routeClue)) return false;
   return !lockedAnswers.has(id) || restored.has(id);
 }
 
@@ -578,8 +581,19 @@ function renderEvidence(id, container) {
         panel,
         receiptCopy,
         conversation('friend', 'Друг', 'Позвони или напиши.'),
-        conversation('sister', 'Сестра', 'Позвони или напиши.'),
       );
+      const routeFound = restored.has(routeClue);
+      if (!routeFound) {
+        container.append(conversation('sister', 'Сестра', 'Позвони или напиши. У неё схема проходов.'));
+      }
+      const route = createRouteEvidence(routeFound, () => {
+        rememberEvidence(routeClue);
+        render();
+        document.querySelector('.sister-route-evidence')?.focus();
+      });
+      route.classList.add('sister-route-evidence');
+      route.tabIndex = -1;
+      container.append(route);
       break;
     }
     case 'trail':
@@ -609,6 +623,61 @@ function coordinatesOf(location) {
   if (!location || !Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)) return '';
   if (Math.abs(location.latitude) > 90 || Math.abs(location.longitude) > 180) return '';
   return location.latitude + ', ' + location.longitude;
+}
+
+function sealedEnvelope() {
+  const panel = node('section', 'sealed-envelope');
+  const seal = button('', 'envelope-seal');
+  const paper = node('span', 'envelope-paper');
+  paper.setAttribute('aria-hidden', 'true');
+  seal.append(paper, node('span', 'envelope-seal-strip', 'Сорвать пломбу'));
+  const tearDistance = 64;
+  let startX = null;
+  let dragged = false;
+  let opening = false;
+
+  function openEnvelope() {
+    if (opening) return;
+    opening = true;
+    seal.style.setProperty('--tear', '1');
+    seal.classList.add('is-opening');
+    seal.disabled = true;
+    rememberEvidence('gift');
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240;
+    window.setTimeout(() => render(true), duration);
+  }
+
+  seal.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    startX = event.clientX;
+    dragged = false;
+    seal.setPointerCapture(event.pointerId);
+  });
+  seal.addEventListener('pointermove', event => {
+    if (startX === null || !event.isPrimary) return;
+    const distance = event.clientX - startX;
+    dragged ||= Math.abs(distance) > 8;
+    seal.style.setProperty('--tear', String(Math.max(0, Math.min(1, distance / tearDistance))));
+  });
+  seal.addEventListener('pointerup', event => {
+    if (startX === null || !event.isPrimary) return;
+    const distance = event.clientX - startX;
+    dragged ||= Math.abs(distance) > 8;
+    startX = null;
+    if (distance >= tearDistance) openEnvelope();
+    else seal.style.removeProperty('--tear');
+  });
+  seal.addEventListener('pointercancel', () => {
+    startX = null;
+    dragged = true;
+    seal.style.removeProperty('--tear');
+  });
+  seal.addEventListener('click', event => {
+    if (!dragged || event.detail === 0) openEnvelope();
+  });
+
+  panel.append(seal);
+  return panel;
 }
 
 function renderGift(container) {
@@ -711,6 +780,7 @@ function render(focusHeading = false) {
   let description = stage.description;
   const awaitingRiddle = stage.id === 'coffee' && !restored.has('coffee');
   const awaitingInterrogation = stage.id === 'artem' && !restored.has('artem');
+  const sealedGift = complete && !restored.has('gift');
   if (awaitingRiddle) {
     titleText = 'Записка под ёлкой';
     description = 'Гринч унёс подарок. На его месте остался ребус.';
@@ -733,13 +803,18 @@ function render(focusHeading = false) {
     description = 'Гринч согласился ответить на один вопрос.';
   } else if (stage.id === 'artem') {
     description = '«Ладно, в 17:05 передали другую коробку. У меня остался один вопрос к тебе». — Гринч';
+  } else if (sealedGift) {
+    titleText = 'Запечатанный конверт';
+    description = 'Гринч оставил место тайника под пломбой.';
   }
   const title = node('h1', 'stage-heading', titleText);
   title.id = 'stage-title';
   title.tabIndex = -1;
   content.append(title, node('p', 'stage-description', description));
 
-  if (complete) {
+  if (sealedGift) {
+    content.append(sealedEnvelope());
+  } else if (complete) {
     renderGift(content);
   } else {
     const evidenceArea = node('div', 'stage-evidence');
@@ -753,7 +828,7 @@ function render(focusHeading = false) {
   main.replaceChildren(masthead, content);
   main.setAttribute('aria-busy', 'false');
   main.setAttribute('aria-labelledby', title.id);
-  document.title = (awaitingRiddle || awaitingInterrogation ? titleText : stage.label) + ' — Дело № 31';
+  document.title = (awaitingRiddle || awaitingInterrogation || sealedGift ? titleText : stage.label) + ' — Дело № 31';
   const hasProgress = step > 0 || restored.has('coffee');
   saveState.textContent = canSave
     ? (hasProgress ? 'Прогресс сохранён' : '')
