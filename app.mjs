@@ -1,13 +1,14 @@
 import {
   assembledMessage, checkAnswer, journal, parseProgress, receipt,
   serializeProgress, stages, strips, tiles, wordRows,
-} from './quest.mjs?v=3';
+} from './quest.mjs?v=4';
 import { giftLocation } from './gift.mjs';
 import { contacts } from './contacts.mjs';
 
 const storageKey = 'case-31-progress';
 const cluesKey = 'case-31-restored-evidence';
 const locks = {
+  coffee: { label: 'Ответ на ребус', answer: 'КОФЕ', action: 'Дальше' },
   witnesses: { label: 'Пароль журнала', answer: 'АРХИВ', action: 'Открыть журнал' },
   tanya: { label: 'Метка обрывка', answer: 'Г', action: 'Восстановить' },
 };
@@ -277,7 +278,7 @@ function unlockForm(id) {
       return;
     }
     rememberEvidence(id);
-    render();
+    render(id === 'coffee');
     const clue = document.querySelector('.new-evidence');
     if (clue) {
       clue.tabIndex = -1;
@@ -357,6 +358,9 @@ function paperStrips() {
 
 function renderEvidence(id, container) {
   switch (id) {
+    case 'coffee':
+      if (!restored.has(id)) container.append(unlockForm(id));
+      break;
     case 'tag':
       if (restored.has('tag')) {
         container.append(revealTicket(), cameraEvidence(), treeEvidence(), boxEvidence());
@@ -524,7 +528,11 @@ function render(focusHeading = false) {
   const content = node('div', 'case-content');
   let titleText = stage.title;
   let description = stage.description;
-  if (stage.id === 'tag' && !restored.has('tag')) {
+  const awaitingRiddle = stage.id === 'coffee' && !restored.has('coffee');
+  if (awaitingRiddle) {
+    titleText = 'Записка под ёлкой';
+    description = 'Гринч унёс подарок. На его месте остался ребус.';
+  } else if (stage.id === 'tag' && !restored.has('tag')) {
     if (restored.has(cameraClue)) {
       titleText = 'Кадр с камеры';
       description = 'Подлинный кадр восстановлен.';
@@ -552,9 +560,10 @@ function render(focusHeading = false) {
   main.replaceChildren(masthead, content);
   main.setAttribute('aria-busy', 'false');
   main.setAttribute('aria-labelledby', title.id);
-  document.title = stage.label + ' — Дело № 31';
+  document.title = (awaitingRiddle ? titleText : stage.label) + ' — Дело № 31';
+  const hasProgress = step > 0 || restored.has('coffee');
   saveState.textContent = canSave
-    ? (step ? 'Прогресс сохранён' : '')
+    ? (hasProgress ? 'Прогресс сохранён' : '')
     : 'Сохраняется до закрытия вкладки';
   if (focusHeading) {
     window.scrollTo(0, 0);
