@@ -492,14 +492,6 @@ h1, h2, p { margin: 0; }
   color: var(--faded);
   font-size: 0.75rem;
 }
-.evidence-photo {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border-radius: 0.35rem;
-  margin: 0 auto 0.65rem;
-  background: #f2ebda;
-}
 .role-action { color: var(--faded); }
 .call-link {
   display: inline-flex;

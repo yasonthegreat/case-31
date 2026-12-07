@@ -171,46 +171,38 @@ function cameraComparison() {
   return section;
 }
 
-function cameraEvidence(findingTag = false) {
+function cameraEvidence() {
   const figure = node('figure', 'camera-evidence');
   const frame = node('div', 'camera-frame');
+  frame.id = 'camera-recording';
   const header = node('div', 'camera-header');
   const time = node('time', '', '06:12:09');
   time.dateTime = time.textContent;
   header.append(node('span', '', 'Камера у ёлки'), time);
   frame.append(cameraScene());
-  figure.append(header, frame, node('figcaption', '', 'Реконструкция по фото квартиры'));
+  const zoom = button('Увеличить кадр', 'primary camera-zoom');
+  zoom.setAttribute('aria-controls', frame.id);
+  zoom.setAttribute('aria-expanded', 'false');
+  const marker = button('', 'camera-marker');
+  marker.setAttribute('aria-label', 'Осмотреть бирку на коробке');
 
-  if (findingTag) {
-    frame.id = 'camera-recording';
-    const zoom = button('Увеличить кадр', 'primary camera-zoom');
-    zoom.setAttribute('aria-controls', frame.id);
-    zoom.setAttribute('aria-expanded', 'false');
-    const marker = button('', 'camera-marker');
-    marker.setAttribute('aria-label', 'Осмотреть бирку на коробке');
-
-    zoom.addEventListener('click', () => {
-      const closeup = frame.classList.toggle('camera-closeup');
-      zoom.setAttribute('aria-expanded', String(closeup));
-      zoom.textContent = closeup ? 'Вернуться к целому кадру' : 'Увеличить кадр';
-      if (closeup) {
-        frame.append(marker);
-        marker.focus();
-      } else {
-        marker.remove();
-      }
-    });
-    marker.addEventListener('click', () => {
-      rememberEvidence('tag');
-      render(true);
-    });
-    figure.append(zoom);
-    return figure;
-  }
-
-  const details = node('details', 'photo-file');
-  details.append(node('summary', '', 'Кадр с камеры'), figure);
-  return details;
+  zoom.addEventListener('click', () => {
+    const closeup = frame.classList.toggle('camera-closeup');
+    zoom.setAttribute('aria-expanded', String(closeup));
+    zoom.textContent = closeup ? 'Вернуться к целому кадру' : 'Увеличить кадр';
+    if (closeup) {
+      frame.append(marker);
+      marker.focus();
+    } else {
+      marker.remove();
+    }
+  });
+  marker.addEventListener('click', () => {
+    rememberEvidence('tag');
+    render(true);
+  });
+  figure.append(header, frame, node('figcaption', '', 'Реконструкция по фото квартиры'), zoom);
+  return figure;
 }
 
 function cameraAudio() {
@@ -334,30 +326,6 @@ function flashlightEvidence() {
     render(true);
   });
   return frame;
-}
-
-function treeEvidence() {
-  const details = node('details', 'photo-file');
-  const photo = node('img', 'evidence-photo');
-  photo.src = './art/evidence/tree-apartment.jpg';
-  photo.alt = 'Ёлка с красными лентами, серебристыми шарами и мишурой';
-  photo.width = 900;
-  photo.height = 1200;
-  photo.loading = 'lazy';
-  details.append(node('summary', '', 'Фото ёлки'), photo);
-  return details;
-}
-
-function boxEvidence() {
-  const details = node('details', 'photo-file');
-  const photo = node('img', 'evidence-photo');
-  photo.src = './art/evidence/gilev-box.png';
-  photo.alt = 'Крафтовая коробка с красной атласной лентой и большим бантом';
-  photo.width = 800;
-  photo.height = 800;
-  photo.loading = 'lazy';
-  details.append(node('summary', '', 'Посмотреть фото коробки'), photo);
-  return details;
 }
 
 function conversation(id, name, instruction = 'Позвони или поговори при встрече.') {
@@ -493,13 +461,13 @@ function renderEvidence(id, container) {
       break;
     case 'tag':
       if (restored.has('tag')) {
-        container.append(revealTicket(), cameraEvidence(), treeEvidence(), boxEvidence());
+        container.append(revealTicket());
       } else if (!restored.has(cameraClue)) {
         container.append(cameraComparison());
       } else if (!restored.has(audioClue)) {
         container.append(cameraAudio());
       } else {
-        container.append(cameraEvidence(true));
+        container.append(cameraEvidence());
       }
       break;
     case 'masha': {
