@@ -859,8 +859,8 @@ function render(focusHeading = false) {
   const awaitingInterrogation = stage.id === 'artem' && !restored.has('artem');
   const sealedGift = complete && !restored.has('gift');
   if (awaitingRiddle) {
-    titleText = 'Записка под ёлкой';
-    description = 'Гринч унёс подарок. На его месте остался ребус.';
+    titleText = 'Подмена';
+    description = '«Ну как тебе мой подарок? Ладно, посмотрим, что у тебя получилось в последней строчке записки». — Гринч';
   } else if (stage.id === 'tag' && !restored.has('tag')) {
     if (!restored.has(cameraClue)) {
       titleText = 'Кадры с камеры';
@@ -937,4 +937,3 @@ window.addEventListener('storage', event => {
 });
 
 render();
-
