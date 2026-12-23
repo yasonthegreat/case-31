@@ -1,10 +1,10 @@
 import {
   assembledMessage, checkAnswer, journal, parseProgress, receipt,
   serializeProgress, stages, strips, tiles, wordRows,
-} from './quest.mjs?v=7';
+} from './quest.mjs?v=8';
 import { giftLocation } from './gift.mjs';
 import { contacts } from './contacts.mjs';
-import { createRouteEvidence } from './route.mjs?v=9';
+import { createRouteEvidence } from './route.mjs?v=10';
 import { createCertificateEvidence, hasCertificateAccess } from './certificate.mjs?v=3';
 
 const storageKey = 'case-31-progress';
@@ -536,7 +536,7 @@ function grinchInterrogation() {
 
   const exhibits = [
     ['camera', 'Кадр с камеры', '06:12. Гринч уходит с коробкой.'],
-    ['friend', 'Показания друга', 'Коробку передали после отметки с двойкой.'],
+    ['friend', 'Показания свидетельницы', 'Коробку передали после отметки с двойкой.'],
     ['receipt', 'Квитанция Тани', receipt.map(({ time, digit }) => time + ' — ' + digit).join(', ')],
   ];
   const selected = new Set();
@@ -637,11 +637,11 @@ function renderEvidence(id, container) {
       container.append(
         panel,
         receiptCopy,
-        conversation('friend', 'Друг', 'Позвони или напиши.'),
+        conversation('friend', 'Снимок печати', 'Терпеть не могу её имя. В переводе с латыни оно означает то, что я тебе уж точно не отдам, — победу. Спроси у неё о печати и времени передачи.'),
       );
       const routeFound = restored.has(routeClue);
       if (!routeFound) {
-        container.append(conversation('sister', 'Сестра', 'Позвони или напиши. У неё схема проходов.'));
+        container.append(conversation('sister', 'Схема проходов', 'Надежду я тебе оставил. Любовь, так уж и быть, тоже. А третья из этой троицы утащила мою схему проходов. Звони ей.'));
       }
       const route = createRouteEvidence(routeFound, () => {
         rememberEvidence(routeClue);

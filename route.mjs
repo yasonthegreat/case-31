@@ -62,7 +62,7 @@ export function createRouteEvidence(solved, onSolved) {
   const instruction = element(
     'p',
     'route-instruction',
-    'Проведи коробку через соседние комнаты от входа до стеллажа. Какие проходы открыты, знает сестра.',
+    'Проведи коробку через соседние комнаты от входа до стеллажа.',
   );
   const board = element('div', 'route-map');
   board.setAttribute('role', 'group');
