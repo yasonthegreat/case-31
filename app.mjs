@@ -1,7 +1,7 @@
 import {
   assembledMessage, checkAnswer, journal, parseProgress, receipt,
   serializeProgress, stages, strips, tiles, wordRows,
-} from './quest.mjs?v=5';
+} from './quest.mjs?v=6';
 import { giftLocation } from './gift.mjs';
 import { contacts } from './contacts.mjs';
 import { createRouteEvidence } from './route.mjs?v=9';
@@ -537,7 +537,7 @@ function grinchInterrogation() {
   const exhibits = [
     ['camera', 'Кадр с камеры', '06:12. Гринч уходит с коробкой.'],
     ['friend', 'Показания друга', 'Коробку передали после отметки с двойкой.'],
-    ['receipt', 'Квитанция Маши', receipt.map(({ time, digit }) => time + ' — ' + digit).join(', ')],
+    ['receipt', 'Квитанция Наташи', receipt.map(({ time, digit }) => time + ' — ' + digit).join(', ')],
   ];
   const selected = new Set();
   for (const [id, label, detail] of exhibits) {
@@ -599,7 +599,7 @@ function renderEvidence(id, container) {
       const panel = evidence('Квитанция');
       panel.append(receiptTable());
       container.append(
-        conversation('masha', 'Бабушка Маша'),
+        conversation('masha', 'Бабушка Наташа'),
         panel,
       );
       break;
@@ -633,7 +633,7 @@ function renderEvidence(id, container) {
       log.classList.add('journal-table');
       panel.append(log);
       const receiptCopy = node('details', 'photo-file receipt-copy');
-      receiptCopy.append(node('summary', '', 'Квитанция Маши'), receiptTable(true));
+      receiptCopy.append(node('summary', '', 'Квитанция Наташи'), receiptTable(true));
       container.append(
         panel,
         receiptCopy,
