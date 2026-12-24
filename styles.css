@@ -1045,3 +1045,9 @@ h1, h2, p { margin: 0; }
   *, *::before, *::after { animation: none !important; }
 }
 
+
+.photo-only.case-content, .photo-only .final-evidence { margin:0; padding:0; border:0; }
+.photo-only .stage-heading, .photo-only .stage-description { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.search-photo { position:relative; display:block; text-align:center; color:inherit; }
+.search-photo img { display:block; width:100%; height:auto; }
+.search-ring { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); aspect-ratio:1; box-sizing:border-box; border:3px solid #fff; background:#ff302b38; box-shadow:0 0 0 2px #cf2825,0 2px 8px #0009; border-radius:50%; pointer-events:none; }

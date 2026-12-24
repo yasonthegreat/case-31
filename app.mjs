@@ -2,7 +2,7 @@ import {
   assembledMessage, checkAnswer, journal, parseProgress, receipt,
   serializeProgress, stages, strips, tiles, wordRows,
 } from './quest.mjs?v=8';
-import { giftLocation } from './gift.mjs';
+import { giftLocation } from './gift.mjs?v=2';
 import { contacts } from './contacts.mjs';
 import { createRouteEvidence } from './route.mjs?v=10';
 import { createCertificateEvidence, hasCertificateAccess } from './certificate.mjs?v=3';
@@ -767,6 +767,25 @@ function renderGift(container) {
     return;
   }
 
+  if (giftLocation.photo) {
+    const { latitude, longitude, photo, radius, zoom } = giftLocation;
+    const link = node('a', 'search-photo');
+    link.href = 'https://yandex.ru/maps/?ll=' + longitude + ',' + latitude + '&z=' + zoom + '&l=sat';
+    link.setAttribute('aria-label', 'Зона поиска, радиус ' + radius + ' м. Открыть в Яндекс Картах');
+    const image = node('img');
+    image.alt = 'Открыть место поиска в Яндекс Картах';
+    image.width = 600;
+    image.height = 450;
+    const ring = node('span', 'search-ring');
+    const metersPerPixel = 40075016.686 * Math.cos(latitude * Math.PI / 180) / (256 * 2 ** zoom);
+    ring.style.width = (200 * radius / metersPerPixel / image.width) + '%';
+    image.addEventListener('error', () => { link.textContent = 'Открыть в Яндекс Картах'; });
+    image.src = photo;
+    link.append(image, ring);
+    panel.append(link);
+    container.append(panel);
+    return;
+  }
   panel.append(node('p', 'coordinates', coordinates));
   if (typeof giftLocation.directions === 'string' && giftLocation.directions.trim()) {
     panel.append(node('p', '', giftLocation.directions.trim()));
@@ -902,7 +921,12 @@ function render(focusHeading = false) {
     }
   }
 
-  main.replaceChildren(masthead, content);
+  if (complete && !sealedGift && giftLocation?.photo) {
+    content.classList.add('photo-only');
+    main.replaceChildren(content);
+  } else {
+    main.replaceChildren(masthead, content);
+  }
   main.setAttribute('aria-busy', 'false');
   main.setAttribute('aria-labelledby', title.id);
   document.title = (awaitingRiddle || awaitingInterrogation || sealedGift ? titleText : stage.label) + ' — Дело № 31';
